@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirror Words — build words that read the same backwards</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Start screen: title, the twist, and how to play. -->
+  <section id="screen-start" class="screen">
+    <p class="kicker">A 90-SECOND WORD GAME</p>
+    <h1>MIRROR<br>WORDS</h1>
+    <p class="tagline">Build a word that reads the same <strong>forwards and backwards</strong> —<br>then press MIRROR and watch it pay.</p>
+
+    <div class="howto">
+      <h2>How to play</h2>
+      <ol>
+        <li><strong>Click letter tiles</strong> (or type the letters) to build a word in the tray.</li>
+        <li><strong>Press MIRROR</strong> (or Enter) to submit it. It scores <em>only</em> if it reads the same backwards — <strong>LEVEL</strong>, <strong>RADAR</strong>, <strong>RACECAR</strong>.</li>
+        <li><strong>Score = length² × combo.</strong> Each mirror in a row raises your combo: LEVEL is 25, the next mirror pays double.</li>
+        <li>A word that <em>isn’t</em> a mirror <strong>cracks one of your 3 mirrors</strong> and resets the combo. Three cracks ends the round early.</li>
+        <li>The gold <strong>✦ wild tile counts as any letter</strong> — the way out of a near-miss.</li>
+      </ol>
+      <p class="twist"><strong>The twist:</strong> there is no dictionary and no spelling test — the only question is whether your word <em>mirrors</em>. A 7-letter mirror beats a safe 3-letter one, if you dare to build it before the clock runs out.</p>
+      <p class="controls"><strong>Controls:</strong> mouse — click tiles, click MIRROR · keyboard — type letters, Enter = MIRROR, Backspace = undo a tile, Esc = clear tray</p>
+    </div>
+
+    <button id="start-button" class="big-button" type="button">▶&nbsp; Start a 90-second round</button>
+    <p id="start-best" class="best-line">First time? The mirror is waiting.</p>
+  </section>
+
+  <!-- Play screen: the live round. -->
+  <section id="screen-play" class="screen hidden">
+    <header class="hud">
+      <div class="hud-box"><span class="hud-label">SCORE</span><span id="score" class="hud-value">0</span></div>
+      <div class="hud-box"><span class="hud-label">TIME</span><span id="timer" class="hud-value">90s</span></div>
+      <div class="hud-box"><span class="hud-label">COMBO</span><span id="combo" class="hud-value">×1</span></div>
+      <div class="hud-box"><span class="hud-label">MIRRORS</span><span id="strikes" class="hud-value mirrors"></span></div>
+    </header>
+
+    <p id="feedback" class="feedback info">Build a word that reads the same backwards — then press MIRROR.</p>
+
+    <div class="tray-wrap">
+      <div class="tray-label">YOUR WORD <span id="tray-word" class="tray-word"></span></div>
+      <div id="tray" class="tray"></div>
+      <div class="tray-actions">
+        <button id="mirror-button" class="big-button" type="button">◈ MIRROR</button>
+        <button id="clear-button" class="small-button" type="button">Clear tray</button>
+      </div>
+    </div>
+
+    <div class="conveyor-label">LETTER CONVEYOR — click a tile to take it</div>
+    <div id="conveyor" class="conveyor"></div>
+
+    <div class="side">
+      <div class="panel">
+        <h2>Mirrors found</h2>
+        <ul id="words-found" class="words"></ul>
+      </div>
+      <div class="panel">
+        <h2>Best mirror</h2>
+        <p id="best-word" class="best-word">—</p>
+        <p class="hint">Long mirrors pay length² × combo.<br>7 letters at combo ×3 = <strong>147 points</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- End screen: the round's results. -->
+  <section id="screen-end" class="screen hidden">
+    <p class="kicker">TIME UP</p>
+    <h1>ROUND OVER</h1>
+    <p class="final-score-line">Your score: <strong id="final-score">0</strong></p>
+    <p class="final-best-line">Best mirror: <strong id="final-best">—</strong></p>
+    <p id="final-count" class="final-count">0 mirrors found</p>
+    <div class="panel final-panel">
+      <h2>Mirrors found this round</h2>
+      <ul id="final-words" class="words"></ul>
+    </div>
+    <button id="again-button" class="big-button" type="button">↻&nbsp; Play again</button>
+    <button id="restart-button" class="small-button" type="button">Back to how to play</button>
+  </section>
+
+</div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
