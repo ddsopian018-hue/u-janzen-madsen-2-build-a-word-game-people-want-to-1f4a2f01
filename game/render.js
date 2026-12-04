@@ -1,11 +1,13 @@
-// render.js — everything the player sees: the three screens and the live board.
+// render.js — everything the player sees: the three screens, the tower, and the live board.
 //
 // The page holds three screens (start, play, end) as plain HTML in index.html; this module
-// switches between them and paints the live numbers — score, timer, strikes, combo, the
-// conveyor tiles, the tray, the feedback line and the words found — from the game state.
+// switches between them and paints the live numbers — score, timer, floor, streak, gems,
+// hearts, the rack tiles, the tray, the feedback line and the words found — from the game
+// state. The tower is painted as a stack of floor blocks: climbed floors glow gold, the
+// floor you stand on pulses, twist floors carry their badge, and the summit wears a flag.
 // Nothing here decides the rules; it only shows what game.js decided.
 
-import { trayWord } from './scoring.js';
+import { MAX_FLOORS, trayWord, twistForFloor } from './scoring.js';
 
 /** The three screens the game moves between. */
 export const SCREEN_START = 'start';
@@ -24,25 +26,60 @@ function setText(id, text) {
   if (element) element.textContent = text;
 }
 
-/** Strikes are shown as three mirrors: whole ones are bright, lost ones are cracked and dim. */
-function paintStrikes(strikesLeft, maxStrikes) {
-  const element = document.getElementById('strikes');
+/** Hearts are shown as three hearts: whole ones are red, lost ones are grey outlines. */
+function paintHearts(heartsLeft, maxHearts) {
+  const element = document.getElementById('hearts');
   if (!element) return;
   element.innerHTML = '';
-  for (let i = 0; i < maxStrikes; i += 1) {
-    const mirror = document.createElement('span');
-    mirror.className = i < strikesLeft ? 'mirror whole' : 'mirror cracked';
-    mirror.textContent = i < strikesLeft ? '◈' : '✕';
-    mirror.title = i < strikesLeft ? 'Mirror intact' : 'Mirror cracked';
-    element.appendChild(mirror);
+  for (let i = 0; i < maxHearts; i += 1) {
+    const heart = document.createElement('span');
+    heart.className = i < heartsLeft ? 'heart whole' : 'heart lost';
+    heart.textContent = i < heartsLeft ? '♥' : '♡';
+    heart.title = i < heartsLeft ? 'Heart intact' : 'Heart lost';
+    element.appendChild(heart);
   }
 }
 
-function paintConveyor(conveyor, onPick) {
-  const element = document.getElementById('conveyor');
+/** The tower: one block per floor, top floor first, with twist badges and the summit flag.
+ *  Floors are painted highest-first so the summit sits at the top of the column and the
+ *  climb reads bottom-to-top, the way a tower does. */
+function paintTower(floor) {
+  const element = document.getElementById('tower');
   if (!element) return;
   element.innerHTML = '';
-  for (const tile of conveyor) {
+  for (let level = MAX_FLOORS; level >= 1; level -= 1) {
+    const block = document.createElement('div');
+    const twist = twistForFloor(level);
+    block.className = 'tower-floor'
+      + (level < floor ? ' climbed' : '')
+      + (level === floor ? ' current' : '')
+      + (twist ? ` twist-${twist.id}` : '')
+      + (level === MAX_FLOORS ? ' summit' : '');
+    const label = document.createElement('span');
+    label.className = 'tower-label';
+    label.textContent = level === MAX_FLOORS ? `★ ${level} SUMMIT` : `${level}`;
+    block.appendChild(label);
+    if (twist) {
+      const badge = document.createElement('span');
+      badge.className = 'tower-twist';
+      badge.textContent = twist.name;
+      block.appendChild(badge);
+    }
+    if (level === floor) {
+      const you = document.createElement('span');
+      you.className = 'tower-you';
+      you.textContent = 'YOU ▲';
+      block.appendChild(you);
+    }
+    element.appendChild(block);
+  }
+}
+
+function paintRack(rack, onPick) {
+  const element = document.getElementById('rack');
+  if (!element) return;
+  element.innerHTML = '';
+  for (const tile of rack) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = tile.wild ? 'tile wild' : 'tile';
@@ -70,8 +107,8 @@ function paintTray(tray, onReturn) {
     button.type = 'button';
     button.className = tile.wild ? 'tile tray-tile wild' : 'tile tray-tile';
     button.textContent = tile.wild ? '✦' : tile.letter;
-    button.title = 'Click to send this tile back to the conveyor';
-    button.setAttribute('aria-label', `Return ${tile.wild ? 'wild tile' : tile.letter} to the conveyor`);
+    button.title = 'Click to send this tile back to the rack';
+    button.setAttribute('aria-label', `Return ${tile.wild ? 'wild tile' : tile.letter} to the rack`);
     button.addEventListener('click', () => onReturn(tile.id));
     element.appendChild(button);
   }
@@ -84,17 +121,16 @@ function paintWordsFound(words) {
   if (words.length === 0) {
     const empty = document.createElement('li');
     empty.className = 'words-empty';
-    empty.textContent = 'No mirrors yet — LEVEL, RADAR and KAYAK are waiting.';
+    empty.textContent = 'No words yet — CAT climbs one floor, TOWER climbs two.';
     element.appendChild(empty);
     return;
   }
   for (const found of words) {
     const item = document.createElement('li');
-    item.innerHTML = '';
     const word = document.createElement('strong');
     word.textContent = found.word;
     const points = document.createElement('span');
-    points.textContent = `+${found.points} · combo ×${found.streak}`;
+    points.textContent = `+${found.points} · floor ${found.floor} · streak ×${found.streak}`;
     item.appendChild(word);
     item.appendChild(points);
     element.appendChild(item);
@@ -106,9 +142,20 @@ export function paintPlay(state, handlers) {
   showOnly(SCREEN_PLAY);
   setText('score', String(state.score));
   setText('timer', `${Math.max(0, Math.ceil(state.timeLeft))}s`);
-  setText('combo', `×${Math.max(1, state.streak)}`);
+  setText('floor', `${Math.min(state.floor, MAX_FLOORS)}/${MAX_FLOORS}`);
+  setText('streak', `×${Math.max(1, state.streak)}`);
+  setText('gems', `◆ ${state.gems}`);
   setText('tray-word', trayWord(state.tray));
   setText('best-word', state.bestWord ? `${state.bestWord} (+${state.bestPoints})` : '—');
+  setText('mode-name', state.modeLabel);
+  const twist = twistForFloor(state.floor);
+  const twistElement = document.getElementById('twist-banner');
+  if (twistElement) {
+    twistElement.textContent = twist
+      ? `${twist.name} — ${twist.hint}`
+      : `Floor ${state.floor}: any real word of 3+ letters climbs.`;
+    twistElement.className = twist ? 'twist-banner twist-on' : 'twist-banner';
+  }
   const feedback = document.getElementById('feedback');
   if (feedback) {
     feedback.textContent = state.feedback;
@@ -116,30 +163,42 @@ export function paintPlay(state, handlers) {
   }
   const timer = document.getElementById('timer');
   if (timer) timer.classList.toggle('low', state.timeLeft <= 10);
-  paintStrikes(state.strikesLeft, state.maxStrikes);
-  paintConveyor(state.conveyor, handlers.pickTile);
+  const shuffle = document.getElementById('shuffle-button');
+  if (shuffle) shuffle.disabled = state.gems < 1;
+  const peek = document.getElementById('peek-button');
+  if (peek) peek.disabled = state.gems < 2;
+  const time = document.getElementById('time-button');
+  if (time) time.disabled = state.gems < 3 || state.timeBoosts >= 2;
+  paintHearts(state.heartsLeft, state.maxHearts);
+  paintTower(state.floor);
+  paintRack(state.rack, handlers.pickTile);
   paintTray(state.tray, handlers.returnTile);
   paintWordsFound(state.wordsFound);
 }
 
-/** Paint the start screen: the how-to-play panel and the best score so far. */
-export function paintStart(best) {
+/** Paint the start screen: the how-to-play panel, the modes, and the best score so far. */
+export function paintStart(best, wordCount) {
   showOnly(SCREEN_START);
-  setText('start-best', best > 0 ? `Best score so far: ${best}` : 'First time? The mirror is waiting.');
+  setText('start-best', best > 0 ? `Best score so far: ${best}` : 'First climb? The tower is waiting.');
+  setText('word-count', `${wordCount.toLocaleString('en-US')} words`);
 }
 
-/** Paint the end-of-round screen: final score, best mirror, every word found. */
+/** Paint the end-of-round screen: result, final score, best word, every word found. */
 export function paintEnd(state) {
   showOnly(SCREEN_END);
+  setText('end-kicker', state.won ? 'SUMMIT REACHED' : state.reasonShort);
+  setText('end-title', state.won ? 'YOU CLIMBED IT!' : 'CLIMB OVER');
   setText('final-score', String(state.score));
-  setText('final-best', state.bestWord ? `${state.bestWord} (+${state.bestPoints})` : 'No mirror found');
-  setText('final-count', `${state.wordsFound.length} mirror${state.wordsFound.length === 1 ? '' : 's'} found`);
+  setText('final-floor', `Floor ${Math.min(state.floor, MAX_FLOORS)} of ${MAX_FLOORS}`);
+  setText('final-best', state.bestWord ? `${state.bestWord} (+${state.bestPoints})` : 'No word scored');
+  setText('final-count', `${state.wordsFound.length} word${state.wordsFound.length === 1 ? '' : 's'} spelled`);
+  setText('final-gems', `◆ ${state.gems} gems banked`);
   const list = document.getElementById('final-words');
   if (list) {
     list.innerHTML = '';
     if (state.wordsFound.length === 0) {
       const empty = document.createElement('li');
-      empty.textContent = 'No mirrors this round — try LEVEL, RADAR or KAYAK next time.';
+      empty.textContent = 'No words this climb — try CAT, then TOWER, then a 6-letter word.';
       list.appendChild(empty);
     }
     for (const found of state.wordsFound) {
@@ -147,7 +206,7 @@ export function paintEnd(state) {
       const word = document.createElement('strong');
       word.textContent = found.word;
       const points = document.createElement('span');
-      points.textContent = `+${found.points} · combo ×${found.streak}`;
+      points.textContent = `+${found.points} · floor ${found.floor} · streak ×${found.streak}`;
       item.appendChild(word);
       item.appendChild(points);
       list.appendChild(item);

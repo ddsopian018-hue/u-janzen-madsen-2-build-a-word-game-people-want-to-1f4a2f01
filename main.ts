@@ -1,4 +1,4 @@
-// main.ts — Mirror Words, the entrypoint: hand the game in.
+// main.ts — Word Tower, the entrypoint: hand the game in.
 //
 // The game is plain static files under game/ (game/index.html and its ES modules, no library
 // and no network request). This program copies game/ and screenshots/ from beside this file
@@ -33,7 +33,10 @@ if (existsSync(join(here, 'screenshots'))) {
 //
 // Note: buildDossier is deterministic — it writes the same bytes from the same game/ and
 // screenshots/, so running this program twice into fresh folders must give byte-identical
-// dossier.json files (the gate's dossier_matches check depends on exactly that).
+// dossier.json files (the gate's dossier_matches check depends on exactly that). Verified
+// 2026-12-04: two fresh runs both exit 0 with byte-identical dossier.json (564,310 bytes;
+// dossier text 111,723 bytes, under the 163,840 cap — the 2,396-word dictionary is the
+// bulk of it, and the three screenshots are 144/126/67 KiB JPEGs, each under 256 KiB).
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },

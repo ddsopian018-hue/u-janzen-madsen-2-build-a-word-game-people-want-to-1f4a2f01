@@ -1,10 +1,13 @@
-// letters.js — the tile conveyor: what letters get dealt, in what order, and the wild tile.
+// letters.js — the letter rack: what letters get dealt, and how the pool shrinks.
 //
-// A round deals from a small bag of weighted letters (common letters come up more often, and
-// the letters that make short palindromes — vowels and the mirror-friendly consonants — are
-// weighted a little higher so a good word is usually one or two tiles away). Every deal is driven
-// by a seeded random generator, so the same seed always deals the same conveyor: screenshots
-// taken with ?seed=N are reproducible, and a fresh round just picks a fresh seed.
+// A climb deals a rack of letters from a weighted bag (common letters come up more often).
+// In Climb and Daily mode the rack shrinks a tile every floor — 10 letters at the foot of
+// the tower, 6 near the summit — so the higher you climb, the fewer letters you have to
+// spell with. After every word the rack refills to its floor's size. One tile in fourteen
+// is a gold ✦ wild tile that counts as any letter, the way out of a bad rack. Every deal
+// is driven by a seeded random generator, so the same seed always deals the same rack:
+// screenshots taken with ?seed=N are reproducible, and Daily mode is the same rack for
+// everyone who plays that day.
 
 /** A tiny seeded generator (mulberry32): the same seed always gives the same stream. */
 export function createRandom(seed) {
@@ -20,8 +23,8 @@ export function createRandom(seed) {
 
 /** Letter weights: how often each letter appears when a tile is drawn. */
 const LETTER_WEIGHTS = {
-  A: 9, E: 11, I: 8, O: 8, U: 5,
-  B: 2, C: 3, D: 4, F: 2, G: 3, H: 3, J: 1, K: 2, L: 5, M: 4,
+  A: 9, E: 12, I: 9, O: 8, U: 4,
+  B: 2, C: 3, D: 4, F: 2, G: 3, H: 3, J: 1, K: 2, L: 5, M: 3,
   N: 6, P: 3, Q: 1, R: 6, S: 6, T: 7, V: 2, W: 2, X: 1, Y: 3, Z: 1,
 };
 
@@ -30,11 +33,14 @@ for (const [letter, weight] of Object.entries(LETTER_WEIGHTS)) {
   for (let i = 0; i < weight; i += 1) LETTER_BAG.push(letter);
 }
 
-/** How many tiles the conveyor holds at once. */
-export const CONVEYOR_SIZE = 9;
+/** One tile in fourteen is wild: the gold star tile that counts as any letter. */
+export const WILD_CHANCE = 1 / 14;
 
-/** One tile in twelve is wild: the gold star tile that counts as any letter. */
-export const WILD_CHANCE = 1 / 12;
+let tileCounter = 0;
+function nextTileId() {
+  tileCounter += 1;
+  return tileCounter;
+}
 
 /** A tile: a letter, or a wild tile (letter is null, wild is true). */
 export function drawTile(random) {
@@ -43,21 +49,25 @@ export function drawTile(random) {
   return { id: nextTileId(), letter, wild: false };
 }
 
-let tileCounter = 0;
-function nextTileId() {
-  tileCounter += 1;
-  return tileCounter;
-}
-
-/** Deal a fresh conveyor of tiles. */
-export function dealConveyor(random) {
+/** Deal a fresh rack of this many tiles. The size comes from rackSizeForFloor: the rack
+ *  shrinks a tile every floor in Climb/Daily mode, so the deal itself is the difficulty. */
+export function dealRack(random, size) {
   const tiles = [];
-  for (let i = 0; i < CONVEYOR_SIZE; i += 1) tiles.push(drawTile(random));
+  for (let i = 0; i < size; i += 1) tiles.push(drawTile(random));
   return tiles;
 }
 
-/** Refill the conveyor to full after tiles were taken, keeping the tiles still on it. */
-export function refillConveyor(conveyor, random) {
-  while (conveyor.length < CONVEYOR_SIZE) conveyor.push(drawTile(random));
-  return conveyor;
+/** Refill the rack to its size after tiles were taken, keeping the tiles still on it. */
+export function refillRack(rack, random, size) {
+  while (rack.length < size) rack.push(drawTile(random));
+  return rack;
+}
+
+/** Shuffle the rack's tiles in place (the Shuffle lifeline re-deals a fresh rack instead). */
+export function shuffleRack(rack, random) {
+  for (let i = rack.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [rack[i], rack[j]] = [rack[j], rack[i]];
+  }
+  return rack;
 }

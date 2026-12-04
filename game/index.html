@@ -3,83 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mirror Words — build words that read the same backwards</title>
+<title>Word Tower — climb 12 floors spelling words · 2,396 words · 3 modes · gems &amp; twist floors</title>
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <div id="app">
 
-  <!-- Start screen: title, the twist, and how to play. -->
+  <!-- Start screen: title, the inventory, how to play, and the three modes. -->
   <section id="screen-start" class="screen">
-    <p class="kicker">A 90-SECOND WORD GAME</p>
-    <h1>MIRROR<br>WORDS</h1>
-    <p class="tagline">Build a word that reads the same <strong>forwards and backwards</strong> —<br>then press MIRROR and watch it pay.</p>
+    <p class="kicker">A 90-SECOND WORD GAME · 3 MODES</p>
+    <h1>WORD<br>TOWER</h1>
+    <p class="tagline">Spell real words from a shrinking rack and <strong>climb 12 floors</strong> —<br>each floor higher, each rack smaller, the summit worth triple.</p>
+
+    <p class="inventory">2,396 real words · 12 floors · 4 twist floors · 3 modes ·<br>streaks up to ×5 · gems · Shuffle, Peek &amp; +10s lifelines · dictionary: <span id="word-count">2,396 words</span></p>
 
     <div class="howto">
       <h2>How to play</h2>
       <ol>
         <li><strong>Click letter tiles</strong> (or type the letters) to build a word in the tray.</li>
-        <li><strong>Press MIRROR</strong> (or Enter) to submit it. It scores <em>only</em> if it reads the same backwards — <strong>LEVEL</strong>, <strong>RADAR</strong>, <strong>RACECAR</strong>.</li>
-        <li><strong>Score = length² × combo.</strong> Each mirror in a row raises your combo: LEVEL is 25, the next mirror pays double.</li>
-        <li>A word that <em>isn’t</em> a mirror <strong>cracks one of your 3 mirrors</strong> and resets the combo. Three cracks ends the round early.</li>
-        <li>The gold <strong>✦ wild tile counts as any letter</strong> — the way out of a near-miss.</li>
+        <li><strong>Press CLIMB</strong> (or Enter) to submit it. A real word climbs <strong>1 floor</strong> — a word of <strong>6+ letters climbs 2</strong>.</li>
+        <li><strong>Score = letter values × streak + 10 per floor.</strong> Five good words in a row pays ×5. The summit triples your word.</li>
+        <li><strong>Twist floors</strong> demand more: floor 3 wants 2+ vowels, floor 6 a doubled letter, floor 9 a 6-letter boss word, floor 12 a 5-letter summit word.</li>
+        <li>A word that <em>isn’t</em> in the dictionary <strong>costs one of your 3 hearts</strong> and breaks the streak. Three lost hearts ends the climb.</li>
+        <li>Long words earn <strong>gems ◆</strong>: Shuffle a fresh rack (1), Peek a word the rack can spell (2), +10 seconds (3).</li>
       </ol>
-      <p class="twist"><strong>The twist:</strong> there is no dictionary and no spelling test — the only question is whether your word <em>mirrors</em>. A 7-letter mirror beats a safe 3-letter one, if you dare to build it before the clock runs out.</p>
-      <p class="controls"><strong>Controls:</strong> mouse — click tiles, click MIRROR · keyboard — type letters, Enter = MIRROR, Backspace = undo a tile, Esc = clear tray</p>
+      <p class="twist"><strong>The twist:</strong> the higher you climb, the fewer letters you get — 10 at the foot of the tower, 6 near the summit. A short safe word banks a floor; a long word jumps two and pays for the lifelines that save the next floor.</p>
+      <p class="controls"><strong>Controls:</strong> mouse — click tiles, click CLIMB · keyboard — type letters, Enter = CLIMB, Backspace = undo a tile, Esc = clear tray</p>
     </div>
 
-    <button id="start-button" class="big-button" type="button">▶&nbsp; Start a 90-second round</button>
-    <p id="start-best" class="best-line">First time? The mirror is waiting.</p>
+    <div class="modes">
+      <button id="start-climb" class="big-button" type="button">▲&nbsp; CLIMB — 12 floors, 90s</button>
+      <button id="start-blitz" class="big-button" type="button">⚡&nbsp; BLITZ — 60s, endless floors</button>
+      <button id="start-daily" class="big-button" type="button">☀&nbsp; DAILY — same rack for everyone today</button>
+    </div>
+    <p id="start-best" class="best-line">First climb? The tower is waiting.</p>
   </section>
 
-  <!-- Play screen: the live round. -->
+  <!-- Play screen: the tower, the live round, the rack. -->
   <section id="screen-play" class="screen hidden">
     <header class="hud">
       <div class="hud-box"><span class="hud-label">SCORE</span><span id="score" class="hud-value">0</span></div>
       <div class="hud-box"><span class="hud-label">TIME</span><span id="timer" class="hud-value">90s</span></div>
-      <div class="hud-box"><span class="hud-label">COMBO</span><span id="combo" class="hud-value">×1</span></div>
-      <div class="hud-box"><span class="hud-label">MIRRORS</span><span id="strikes" class="hud-value mirrors"></span></div>
+      <div class="hud-box"><span class="hud-label">FLOOR</span><span id="floor" class="hud-value">1/12</span></div>
+      <div class="hud-box"><span class="hud-label">STREAK</span><span id="streak" class="hud-value">×1</span></div>
+      <div class="hud-box"><span class="hud-label">GEMS</span><span id="gems" class="hud-value">◆ 0</span></div>
+      <div class="hud-box"><span class="hud-label">HEARTS</span><span id="hearts" class="hud-value hearts"></span></div>
+      <div class="hud-box"><span class="hud-label">MODE</span><span id="mode-name" class="hud-value">CLIMB</span></div>
     </header>
 
-    <p id="feedback" class="feedback info">Build a word that reads the same backwards — then press MIRROR.</p>
+    <p id="twist-banner" class="twist-banner">Floor 1: any real word of 3+ letters climbs.</p>
+    <p id="feedback" class="feedback info">Spell a real word from the rack — then press CLIMB.</p>
 
-    <div class="tray-wrap">
-      <div class="tray-label">YOUR WORD <span id="tray-word" class="tray-word"></span></div>
-      <div id="tray" class="tray"></div>
-      <div class="tray-actions">
-        <button id="mirror-button" class="big-button" type="button">◈ MIRROR</button>
-        <button id="clear-button" class="small-button" type="button">Clear tray</button>
-      </div>
-    </div>
+    <div class="play-grid">
+      <aside class="tower-wrap">
+        <div class="tower-label-top">THE TOWER</div>
+        <div id="tower" class="tower"></div>
+      </aside>
 
-    <div class="conveyor-label">LETTER CONVEYOR — click a tile to take it</div>
-    <div id="conveyor" class="conveyor"></div>
+      <div class="board">
+        <div class="tray-wrap">
+          <div class="tray-label">YOUR WORD <span id="tray-word" class="tray-word"></span></div>
+          <div id="tray" class="tray"></div>
+          <div class="tray-actions">
+            <button id="climb-button" class="big-button" type="button">▲ CLIMB</button>
+            <button id="clear-button" class="small-button" type="button">Clear tray</button>
+          </div>
+        </div>
 
-    <div class="side">
-      <div class="panel">
-        <h2>Mirrors found</h2>
-        <ul id="words-found" class="words"></ul>
-      </div>
-      <div class="panel">
-        <h2>Best mirror</h2>
-        <p id="best-word" class="best-word">—</p>
-        <p class="hint">Long mirrors pay length² × combo.<br>7 letters at combo ×3 = <strong>147 points</strong>.</p>
+        <div class="conveyor-label">LETTER RACK — click a tile to take it (rack shrinks as you climb)</div>
+        <div id="rack" class="conveyor"></div>
+
+        <div class="lifelines">
+          <button id="shuffle-button" class="small-button" type="button">⟳ Shuffle · 1 ◆</button>
+          <button id="peek-button" class="small-button" type="button">👁 Peek a word · 2 ◆</button>
+          <button id="time-button" class="small-button" type="button">+10s · 3 ◆</button>
+        </div>
+
+        <div class="side">
+          <div class="panel">
+            <h2>Words spelled</h2>
+            <ul id="words-found" class="words"></ul>
+          </div>
+          <div class="panel">
+            <h2>Best word</h2>
+            <p id="best-word" class="best-word">—</p>
+            <p class="hint">6+ letters climbs 2 floors and earns a gem.<br>7 letters at streak ×3 on floor 9 ≈ <strong>130 points</strong>.</p>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- End screen: the round's results. -->
+  <!-- End screen: the climb's results. -->
   <section id="screen-end" class="screen hidden">
-    <p class="kicker">TIME UP</p>
-    <h1>ROUND OVER</h1>
+    <p class="kicker" id="end-kicker">TIME UP</p>
+    <h1 id="end-title">CLIMB OVER</h1>
     <p class="final-score-line">Your score: <strong id="final-score">0</strong></p>
-    <p class="final-best-line">Best mirror: <strong id="final-best">—</strong></p>
-    <p id="final-count" class="final-count">0 mirrors found</p>
+    <p class="final-best-line">Best word: <strong id="final-best">—</strong></p>
+    <p id="final-floor" class="final-count">Floor 1 of 12</p>
+    <p id="final-count" class="final-count">0 words spelled</p>
+    <p id="final-gems" class="final-count">◆ 0 gems banked</p>
     <div class="panel final-panel">
-      <h2>Mirrors found this round</h2>
+      <h2>Words spelled this climb</h2>
       <ul id="final-words" class="words"></ul>
     </div>
-    <button id="again-button" class="big-button" type="button">↻&nbsp; Play again</button>
+    <button id="again-button" class="big-button" type="button">↻&nbsp; Climb again</button>
     <button id="restart-button" class="small-button" type="button">Back to how to play</button>
   </section>
 
